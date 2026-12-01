@@ -389,6 +389,74 @@ class const Lesson({
   factory Lesson.fromCsvOrDefault(String line) =>
       tryParseCsv(line).lesson ?? defaultLesson;
 
+  /// Фабричний конструктор для відновлення заняття з JSON-словника [json] вручну.
+  ///
+  /// Виконує явні приведення типів без кодогенерації та перевіряє доменні обмеження.
+  /// Кидає [FormatException] або [TypeError], якщо структура або значення некоректні.
+  factory Lesson.fromJson(Map<String, Object?> json) {
+    final subject = (json['subject'] as String).trim();
+    final teacher = (json['teacher'] as String).trim();
+    final type = (json['type'] as String).trim();
+    final rawDay = (json['day'] as String).trim();
+    final rawStartTime = (json['startTime'] as String).trim();
+    final durationMinutes = json['durationMinutes'] as int;
+    final rating = (json['rating'] as num).toDouble();
+    final room = (json['room'] as String).trim();
+    final rawNotes = json['notes'] as String?;
+
+    if (subject.isEmpty || teacher.isEmpty || type.isEmpty || room.isEmpty) {
+      throw const FormatException(
+        'Обов\'язкові текстові поля не можуть бути порожніми',
+      );
+    }
+
+    final day = DayOfWeek.tryParse(rawDay);
+    if (day == null) {
+      throw FormatException('Невідомий день тижня у JSON: "$rawDay"');
+    }
+
+    final startTime = DateTime.tryParse(rawStartTime);
+    if (startTime == null || startTime.toIsoSecondsString() != rawStartTime) {
+      throw FormatException('Некоректна дата початку у JSON: "$rawStartTime"');
+    }
+
+    if (durationMinutes <= 0) {
+      throw FormatException('Тривалість має бути додатною: $durationMinutes');
+    }
+
+    if (rating.isNaN || rating < minCourseRating || rating > maxCourseRating) {
+      throw FormatException(
+        'Рейтинг поза межами [$minCourseRating..$maxCourseRating]: $rating',
+      );
+    }
+
+    return Lesson(
+      subject: subject,
+      teacher: teacher,
+      type: type,
+      day: day,
+      startTime: startTime,
+      durationMinutes: durationMinutes,
+      rating: rating,
+      room: room,
+      notes: rawNotes,
+    );
+  }
+
+  /// Серіалізує заняття у JSON-сумісний словник вручну (без кодогенерації).
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'subject': subject,
+    'teacher': teacher,
+    'type': type,
+    'day': day.label,
+    'startTime': startTime.toIsoSecondsString(),
+    'durationMinutes': durationMinutes,
+    'rating': rating,
+    'room': room,
+    if (_notes != null) 'notes': _notes,
+  };
+
   /// Кеш створених занять за вхідним CSV-рядком.
   static final Map<String, Lesson> _cache = <String, Lesson>{};
 
