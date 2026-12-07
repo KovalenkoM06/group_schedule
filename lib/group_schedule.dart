@@ -6,4 +6,5 @@ export 'src/cli.dart';
 export 'src/models.dart';
 export 'src/repository.dart';
 export 'src/schedule_utils.dart';
+export 'src/server.dart';
 export 'src/storage.dart';

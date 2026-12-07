@@ -421,14 +421,16 @@ int computeScheduleHeavyDigest(
 }
 
 /// Заміряє час виконання важкого синхронного обчислення в головному ізоляті та через `Isolate.run`,
-/// а також перевіряє спробу змінити глобальну змінну [globalIsolateProbe] всередині ізолята.
+/// а також перевіряє збіг результатів і спробу змінити глобальну змінну [globalIsolateProbe] всередині ізолята.
 Future<
   ({
     int mainIsolateMs,
     int workerIsolateMs,
     int sequentialTwoTasksMs,
     int parallelTwoIsolatesMs,
-    int digest,
+    int mainDigest,
+    int workerDigest,
+    bool digestsMatch,
     int globalBefore,
     int globalInsideWorker,
     int globalAfterInMain,
@@ -477,7 +479,9 @@ benchmarkScheduleIsolate(
     workerIsolateMs: workerWatch.elapsedMilliseconds,
     sequentialTwoTasksMs: seqTwoWatch.elapsedMilliseconds,
     parallelTwoIsolatesMs: parTwoWatch.elapsedMilliseconds,
-    digest: mainDigest ^ (mainDigest - workerDigest),
+    mainDigest: mainDigest,
+    workerDigest: workerDigest,
+    digestsMatch: mainDigest == workerDigest,
     globalBefore: globalBefore,
     globalInsideWorker: workerProbeValue,
     globalAfterInMain: globalIsolateProbe,
